@@ -203,7 +203,7 @@ export default function TryOn() {
               {SAMPLES.map((s) => (
                 <button key={s.id} type="button" className={`sample ${sample?.id === s.id ? "is-on" : ""}`} onClick={() => useSample(s)} disabled={!!loadingSample} aria-pressed={sample?.id === s.id}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/api/sample?id=${s.id}&w=240`} alt="" loading="lazy" />
+                  <img src={`/api/sample?id=${s.id}&w=240`} alt="" />
                   <span className="sample-text">
                     <strong>{s.label}</strong>
                     <small>{s.note}</small>
