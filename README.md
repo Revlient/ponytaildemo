@@ -8,6 +8,9 @@ Next.js 16 site for a clip-in ponytail brand. Customers upload two photos (back 
 - Both run through Vercel AI Gateway. On Vercel no key is needed (OIDC). Run locally with `AI_GATEWAY_API_KEY`.
 - Photos are resized in the browser and never stored.
 
+## Demo samples
+The try-on has a "No photos to hand?" row with 4 sample customers (free Unsplash photos: black, dark brown, curly blonde, ash blonde). Tapping one fills both photo slots; the close-up is cropped in the browser. `/api/sample` proxies only the ids in `lib/samples.ts`. Remove the row for production.
+
 ## Swap in the client
 Edit `lib/catalog.ts`: brand name, shades (with descriptions the AI reads), products, prices and currency.
 

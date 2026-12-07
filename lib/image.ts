@@ -25,6 +25,26 @@ export async function prepareImage(file: File, maxSide = 1280, quality = 0.88): 
   return { dataUrl: canvas.toDataURL("image/jpeg", quality), width, height };
 }
 
+// For demo samples: one photo in, the full back photo plus a hair close-up crop out.
+export async function prepareSample(blob: Blob, box: [number, number, number, number]) {
+  const bmp = await createImageBitmap(blob);
+  const draw = (sx: number, sy: number, sw: number, sh: number, maxSide: number): Prepared => {
+    const s = Math.min(1, maxSide / Math.max(sw, sh));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(sw * s);
+    canvas.height = Math.round(sh * s);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Your browser couldn't process the photo.");
+    ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    return { dataUrl: canvas.toDataURL("image/jpeg", 0.88), width: canvas.width, height: canvas.height };
+  };
+  const back = draw(0, 0, bmp.width, bmp.height, 1280);
+  const [x, y, w, h] = box;
+  const closeup = draw(x * bmp.width, y * bmp.height, w * bmp.width, h * bmp.height, 900);
+  bmp.close();
+  return { back, closeup };
+}
+
 function loadImg(file: File) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const url = URL.createObjectURL(file);

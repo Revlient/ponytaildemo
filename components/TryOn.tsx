@@ -6,7 +6,8 @@ import {
   type ShadeCode,
 } from "@/lib/catalog";
 import type { Analysis, Goal, Look } from "@/lib/looks";
-import { prepareImage, type Prepared } from "@/lib/image";
+import { prepareImage, prepareSample, type Prepared } from "@/lib/image";
+import { SAMPLES, type Sample } from "@/lib/samples";
 import BeforeAfter from "./BeforeAfter";
 import { useCart } from "./Cart";
 
@@ -41,6 +42,8 @@ export default function TryOn() {
   const [now, setNow] = useState(() => Date.now());
   const [code, setCode] = useState("");
   const [needCode, setNeedCode] = useState(false);
+  const [sample, setSample] = useState<Sample | null>(null);
+  const [loadingSample, setLoadingSample] = useState<string | null>(null);
   const topRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -80,8 +83,27 @@ export default function TryOn() {
     try {
       const img = await prepareImage(file);
       (kind === "back" ? setBack : setCloseup)(img);
+      setSample(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "That photo couldn't be used.");
+    }
+  }
+
+  async function useSample(s: Sample) {
+    setError(null);
+    setLoadingSample(s.id);
+    try {
+      const res = await fetch(`/api/sample?id=${s.id}&w=1400`);
+      if (!res.ok) throw new Error("That sample didn't load. Try another one.");
+      const { back: b, closeup: c } = await prepareSample(await res.blob(), s.closeup);
+      setBack(b);
+      setCloseup(c);
+      setSample(s);
+      setConsent(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That sample didn't load.");
+    } finally {
+      setLoadingSample(null);
     }
   }
 
@@ -145,6 +167,7 @@ export default function TryOn() {
     if (!keepPhotos) {
       setBack(null);
       setCloseup(null);
+      setSample(null);
     }
     scrollTop();
   }
@@ -174,6 +197,26 @@ export default function TryOn() {
               <ul>{(analysis.photoCheck.issues.length ? analysis.photoCheck.issues : ["We couldn't see the back of your head clearly."]).map((i) => <li key={i}>{i}</li>)}</ul>
             </div>
           )}
+          <div className="samples">
+            <p className="samples-head"><strong>No photos to hand?</strong> <span className="muted">Tap a sample customer to fill both photos.</span></p>
+            <div className="samples-row">
+              {SAMPLES.map((s) => (
+                <button key={s.id} type="button" className={`sample ${sample?.id === s.id ? "is-on" : ""}`} onClick={() => useSample(s)} disabled={!!loadingSample} aria-pressed={sample?.id === s.id}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/api/sample?id=${s.id}&w=240`} alt="" loading="lazy" />
+                  <span className="sample-text">
+                    <strong>{s.label}</strong>
+                    <small>{s.note}</small>
+                  </span>
+                  {loadingSample === s.id && <span className="spinner spinner-sm" aria-label="Loading sample" />}
+                </button>
+              ))}
+            </div>
+            {sample && (
+              <p className="small muted">Sample photo by {sample.credit} on <a href={sample.page} target="_blank" rel="noreferrer">Unsplash</a></p>
+            )}
+          </div>
+
           <div className="upload-grid">
             <UploadCard
               n={1}
@@ -182,7 +225,7 @@ export default function TryOn() {
               guide={<BackGuide />}
               value={back}
               onFile={(f) => onFile("back", f)}
-              onClear={() => setBack(null)}
+              onClear={() => { setBack(null); setSample(null); }}
             />
             <UploadCard
               n={2}
@@ -191,7 +234,7 @@ export default function TryOn() {
               guide={<CloseGuide />}
               value={closeup}
               onFile={(f) => onFile("closeup", f)}
-              onClear={() => setCloseup(null)}
+              onClear={() => { setCloseup(null); setSample(null); }}
             />
           </div>
 
