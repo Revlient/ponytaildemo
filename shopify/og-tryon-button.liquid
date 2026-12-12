@@ -1,0 +1,9 @@
+{%- comment -%}
+  OG Ponytail AI try-on button.
+  Theme editor → Product template → Add block → "Custom Liquid" (under the Buy buttons) → paste this.
+  Replace TRYON_APP_URL with the try-on's address, e.g. https://tryon.ogponytail.com.au
+{%- endcomment -%}
+<button type="button" class="button button--secondary og-tryon-btn" data-og-tryon data-product="{{ product.handle }}" style="width:100%;margin-top:10px;">
+  See it on me · AI try-on
+</button>
+<script src="TRYON_APP_URL/embed.js" data-after-add="cart" defer></script>
