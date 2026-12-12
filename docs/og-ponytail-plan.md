@@ -16,7 +16,7 @@ Scope is the 11 items we quoted; nothing more.
 | Area | Decision | Why |
 |---|---|---|
 | Settings | `config/settings.ts`: brand, 6 sizes, lengths, 8 launch shades, styles, stylist rules, costs, limits | One typed file the team edits; tsc catches typos |
-| Products/prices | Storefront API by size handle; without a token, the store's public `/products/<handle>.js` | Prices and variant ids always come from Shopify |
+| Products/prices | Storefront API by size handle (AU market). Without a token, the public `products.json` gives variant ids and stock only | Found during the build: public endpoints localise prices to the visitor's country, so only Storefront prices are shown |
 | Analysis | Vision model returns hair facts only (level, reflect, dimension, texture, thickness, length, photo checks) | Model never picks shades or products |
 | Shade match | `lib/match.ts` scores every launch shade against configurable rules; backup shown when the score gap is small | Deterministic, tunable without prompt changes |
 | Looks | Best match (size from thickness rule, length from goal); next longer length; a different styling | Matches quote; preselected product sets the size |
@@ -32,7 +32,7 @@ Scope is the 11 items we quoted; nothing more.
 
 ## Commits
 1. Plan (this file)
-2. Settings file + catalogue helpers, OG Ponytail placeholders, Maison Mane removed
+2. Settings file + catalogue helpers, OG Ponytail placeholders, sample brand removed
 3. Persistent store: limits, per-try-on allowance, monthly spend cap, cost log
 4. Analysis schema + deterministic shade match + looks + analyze route
 5. Generate route with reference images

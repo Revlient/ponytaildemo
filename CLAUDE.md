@@ -1,50 +1,51 @@
-# Ponytail AI try-on demo (Revlient client pitch)
+# OG Ponytail AI try-on (Revlient)
 
-Demo storefront for a clip-in ponytail extension brand. A customer uploads a back-of-head photo and a hair close-up; the AI matches their shade from the catalogue and renders three ponytail looks on their own photo. Brand "Maison Mane" and the catalogue are samples until the client's real data arrives.
+Production AI ponytail try-on for OG Ponytail (ogponytail.com.au, Australian clip-in ponytails on Shopify). Revlient is the provider; no other company name appears in the code or UI. Customers take a back-of-head photo and a hair close-up; we match an OG Ponytail shade, size and length and render three looks on their own photo, then add to the store's cart.
 
-Live: https://ponytail-ai-demo.vercel.app (Vercel project `ponytail-ai-demo`, team `revlients-projects`). Every push to `main` deploys to production.
+Vercel project `ponytail-ai-demo`, team `revlients-projects`. Every push to `main` deploys to production, so work on a branch and review on the Vercel preview. README has the full env var list.
 
 ## Stack
-- Next.js 16 App Router, React 19, TypeScript, plain CSS (`app/globals.css`, no Tailwind)
-- AI SDK 7 (`ai`) through Vercel AI Gateway, model ids as strings
-  - Analysis: `google/gemini-3-flash` (vision + structured output)
-  - Images: `google/gemini-3.1-flash-image` (Nano Banana 2), fallback `google/gemini-nano-banana-2.1`
-- No database; photos are processed in memory and never stored
+- Next.js 16 App Router, React 19, TypeScript, plain CSS (`app/globals.css`, brand variables injected from settings in `app/layout.tsx`)
+- AI SDK 7 through Vercel AI Gateway, model ids as strings: analysis `google/gemini-3-flash`, images `google/gemini-3.1-flash-image` (fallback `google/gemini-nano-banana-2.1`)
+- Upstash / Vercel KV over REST (`lib/kv.ts`, no SDK) for limits, try-on sessions and the spend cap
+- Shopify Storefront API (`lib/shopify.ts`)
 
 ## Map
-- `lib/catalog.ts`: brand, 12 shades (codes, colours, text the AI reads), 3 products × 18/22/26 in, prices. Single source of truth.
-- `lib/looks.ts`: zod schema for the analysis + `buildLooks()`. Recommendations are deterministic from the analysis; the image model never picks products.
-- `lib/samples.ts` + `app/api/sample/route.ts`: 4 demo customers (Unsplash), proxied by allow-listed id so the browser can crop them.
-- `app/api/analyze/route.ts`: photo check, hair profile, primary + alternate shade.
-- `app/api/generate/route.ts`: builds the edit prompt from the catalogue and returns one image as a data URL.
-- `lib/server.ts`: per-IP rate limit (in-memory), optional `DEMO_ACCESS_CODE`, data-URL validation.
-- `components/TryOn.tsx`: upload → analysing → results (profile + 3 looks, before/after slider, change shade, add to bag).
-- `components/PonytailArt.tsx`, `HeroArt.tsx`: SVG illustrations coloured from the shade data.
+- `config/settings.ts`: **the one file the team edits**: brand, 8 shades, 6 sizes (Shopify handles), lengths, finishes, stylist rules, limits, costs, quality thresholds, hand-off
+- `lib/catalog.ts`: helpers over settings + the live catalogue types (shared client/server)
+- `lib/looks.ts`: zod analysis schema (hair facts only) + `buildLooks()` (match / longer / new finish)
+- `lib/match.ts`: deterministic shade scoring, backup shade, confidence, size and length rules
+- `lib/pipeline.ts`: prompts and model calls, shared by the routes and `scripts/accuracy.ts`. Reference product photos load from `/public` or allow-listed https hosts
+- `lib/guard.ts`: customer id (salted IP hash), fixed-window limits, try-on sessions (render allowance bound to the photo hash), spend reserve/settle/refund, `ai_cost` log lines
+- `lib/shopify.ts`: catalogue from Storefront API; without a token, public `products.json` for variant ids + stock only (its prices are localised to the visitor's country, never shown). `cartCreate` + permalink
+- `app/api/analyze|generate|catalog|cart|lead`: routes. `/embed`: iframe page for the store
+- `components/TryOn.tsx` (flow), `Capture.tsx` (camera, guide, quality check), `Results.tsx`, `Handoff.tsx`, `BeforeAfter.tsx`, `Analytics.tsx`
+- `lib/bridge.ts` + `public/embed.js`: postMessage between iframe and store page (add to cart, close, tracking). `lib/track.ts` mirrors embed.js's GA4/Meta mapping
+- `shopify/og-tryon-button.liquid`: snippet for a Custom Liquid block on the product template
+- `docs/og-ponytail-plan.md`: build plan and decisions
 
 ## Run
 ```
 npm install
-npm run dev        # http://localhost:3000
-npm run build      # must pass before pushing
+npm run dev          # http://localhost:3000
+npm run typecheck
+npm run build
+npm run accuracy -- <folder> [--images]
 ```
-AI calls need gateway auth locally: put `AI_GATEWAY_API_KEY` in `.env.local` (Vercel → AI Gateway → API keys), or `npx vercel link` then `npx vercel env pull` for a short-lived OIDC token. On Vercel it works with no key.
+Local AI calls need `AI_GATEWAY_API_KEY` in `.env.local`. Set `SHOPIFY_STORE_DOMAIN=ogponytail.com.au` to load the live catalogue locally. Without KV, dev/preview use an in-memory store; production refuses AI calls without KV and `MONTHLY_AI_BUDGET_USD`.
 
-Optional env: `DEMO_ACCESS_CODE`, `ANALYSIS_MODEL`, `IMAGE_MODEL`, `IMAGE_MODEL_FALLBACK`.
-
-## Known status
-- AI Gateway on `revlients-projects` needs a credit card added before any AI call succeeds (error says "To use free AI Gateway credit, add a credit card"). Everything else works.
-- About $0.20 per full try-on (analysis + 3 images at ~$0.067).
+## Status (Dec 2026)
+- Brand, shade chart (codes, levels, swatches, prompts), reference photos and stylist rule weights are **placeholders** (`placeholder: true`), shown with a striped banner off production
+- Size handles and option names match the live store as of Dec 2026
+- No Storefront token yet: prices hidden ("Price in bag"), cart uses permalinks / the store's own cart in the embed
+- AI Gateway on `revlients-projects` needed a credit card before AI calls work (check before launch)
+- The store's public endpoints rate-limit quickly (HTTP 429); don't hammer them in testing
 
 ## Conventions
-- Change shades, products or prices only in `lib/catalog.ts`; the UI and prompts read from it.
-- Keep prompts server-side; never accept prompt text from the client.
-- Never store customer photos. Values from the AI are rendered as text, never HTML.
-- Mobile first: check 390 px wide as well as desktop. Respect `prefers-reduced-motion` and dark mode.
-- Run `npx tsc --noEmit` and `npm run build` before committing.
-
-## Likely next steps
-- Swap in the client's brand, shade chart, products and prices once the discovery questions are answered
-- Pass each product's back-view photo as a reference image to the generate route for more faithful results
-- One-photo mode (back of head only) if the client wants a simpler flow
-- Phone/OTP gate before results; send leads to their CRM or WhatsApp
-- Embed in their existing store (Shopify app block or iframe) instead of a standalone site
+- Change shades, sizes, rules or copy-for-the-AI only in `config/settings.ts`
+- Prompts server-side only; never accept prompt text, product data or URLs from the client (routes take ids and validate them against settings)
+- Never store customer photos; never log request bodies. AI output is rendered as text, never HTML
+- Recommendations stay deterministic; the image model never picks products
+- Mobile first: check 390 px and desktop, dark mode, `prefers-reduced-motion`
+- Run `npx tsc --noEmit` and `npm run build` before every commit
+- `AGENTS.md` is regenerated by `next dev`; it isn't ours
