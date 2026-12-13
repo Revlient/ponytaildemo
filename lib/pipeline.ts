@@ -45,9 +45,9 @@ export async function analyzePhotos(back: Photo, closeup: Photo, goal: Goal) {
         role: "user",
         content: [
           { type: "text", text: "Photo 1 (back of head):" },
-          { type: "image", image: back.bytes, mediaType: back.mediaType },
+          { type: "file", data: back.bytes, mediaType: back.mediaType },
           { type: "text", text: "Photo 2 (close-up of natural hair):" },
-          { type: "image", image: closeup.bytes, mediaType: closeup.mediaType },
+          { type: "file", data: closeup.bytes, mediaType: closeup.mediaType },
           { type: "text", text: `The customer wants ${goalText(goal)}.` },
         ],
       },
@@ -169,9 +169,9 @@ export async function renderLook(o: {
             {
               role: "user",
               content: [
-                { type: "image", image: o.back.bytes, mediaType: o.back.mediaType },
-                { type: "image", image: o.closeup.bytes, mediaType: o.closeup.mediaType },
-                ...(o.reference ? [{ type: "image" as const, image: o.reference.bytes, mediaType: o.reference.mediaType }] : []),
+                { type: "file", data: o.back.bytes, mediaType: o.back.mediaType },
+                { type: "file", data: o.closeup.bytes, mediaType: o.closeup.mediaType },
+                ...(o.reference ? [{ type: "file" as const, data: o.reference.bytes, mediaType: o.reference.mediaType }] : []),
                 { type: "text", text: o.prompt },
               ],
             },
