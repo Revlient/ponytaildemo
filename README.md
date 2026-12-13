@@ -33,9 +33,10 @@ Why a script + Custom Liquid block rather than a theme app block: it works in an
 ## Env vars
 | Var | Required | What it does |
 |---|---|---|
-| `AI_GATEWAY_API_KEY` | local only | AI Gateway auth. On Vercel, OIDC is used automatically |
-| `ANALYSIS_MODEL` | no | Vision model for hair analysis (default `google/gemini-3-flash`) |
-| `IMAGE_MODEL`, `IMAGE_MODEL_FALLBACK` | no | Image models for the looks |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | one of these two | Google AI Studio key. When set, analysis and images go straight to Google's Gemini API (Nano Banana) instead of AI Gateway. Image models need billing on the Google project; the free tier allows 0 images |
+| `AI_GATEWAY_API_KEY` | one of these two | AI Gateway auth, used when no Google key is set. On Vercel, OIDC is used automatically (the team needs a card on file) |
+| `ANALYSIS_MODEL` | no | Vision model for hair analysis (default `gemini-3-flash-preview` direct, `google/gemini-3-flash` via Gateway) |
+| `IMAGE_MODEL`, `IMAGE_MODEL_FALLBACK` | no | Image models for the looks (default `gemini-3.1-flash-image`, then `gemini-2.5-flash-image` direct) |
 | `SHOPIFY_STORE_DOMAIN` | yes | Store domain, e.g. `ogponytail.com.au`. Catalogue, cart links, allowed embed origins |
 | `SHOPIFY_STOREFRONT_TOKEN` | yes for prices | Storefront API public access token. Without it: no prices shown, cart uses a permalink |
 | `SHOPIFY_API_VERSION` | no | Storefront API version (default `2026-10`) |

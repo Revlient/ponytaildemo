@@ -5,11 +5,14 @@ import path from "node:path";
 import { generateText, Output } from "ai";
 import { LENGTHS, REFLECTS, STYLES, type ShadeDef, type SizeDef } from "@/config/settings";
 import { analysisSchema, type Analysis, type Goal } from "./looks";
+import { model as resolveModel, provider } from "./models";
 
-export const ANALYSIS_MODEL = process.env.ANALYSIS_MODEL || "google/gemini-3-flash";
+// Model ids. With a Google API key the defaults switch to Google's own ids (see lib/models.ts).
+const direct = provider === "google";
+export const ANALYSIS_MODEL = process.env.ANALYSIS_MODEL || (direct ? "gemini-3-flash-preview" : "google/gemini-3-flash");
 export const IMAGE_MODELS = [
-  process.env.IMAGE_MODEL || "google/gemini-3.1-flash-image",
-  process.env.IMAGE_MODEL_FALLBACK || "google/gemini-nano-banana-2.1",
+  process.env.IMAGE_MODEL || (direct ? "gemini-3.1-flash-image" : "google/gemini-3.1-flash-image"),
+  process.env.IMAGE_MODEL_FALLBACK || (direct ? "gemini-2.5-flash-image" : "google/gemini-nano-banana-2.1"),
 ];
 
 export type Photo = { bytes: Uint8Array; mediaType: string };
@@ -37,7 +40,7 @@ export const goalText = (goal: Goal) =>
 
 export async function analyzePhotos(back: Photo, closeup: Photo, goal: Goal) {
   const result = await generateText({
-    model: ANALYSIS_MODEL,
+    model: resolveModel(ANALYSIS_MODEL),
     system: ANALYSIS_INSTRUCTIONS,
     output: Output.object({ schema: analysisSchema }),
     messages: [
@@ -159,7 +162,7 @@ export async function renderLook(o: {
     for (const withConfig of [true, false]) {
       try {
         const result = await generateText({
-          model,
+          model: resolveModel(model),
           providerOptions: {
             google: withConfig
               ? { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio: o.aspectRatio } }
