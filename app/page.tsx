@@ -2,6 +2,8 @@ import { BRAND, SHADES, SIZES } from "@/config/settings";
 import Analytics from "@/components/Analytics";
 import Header from "@/components/Header";
 import TryOn from "@/components/TryOn";
+import Link from "next/link";
+import { productFromHandle, sizeById } from "@/lib/catalog";
 import { leadCaptureOn, showPlaceholderBadge, whatsappNumber } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +15,12 @@ const FAQ = [
   { q: "Is the preview exactly what arrives?", a: "It's a realistic guide to shade, length and volume. Screens and lighting vary, so ask a stylist if you'd like a second opinion." },
 ];
 
-export default function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const handle = Array.isArray(sp.product) ? sp.product[0] : sp.product;
+  // From a product page's "Try it on" button: preselect that product.
+  const preselect = productFromHandle(handle);
+  const size = preselect.size ? sizeById(preselect.size) : undefined;
   return (
     <>
       <Analytics />
@@ -21,13 +28,14 @@ export default function Page() {
       <main id="top">
         <section className="band intro">
           <div className="wrap">
-            <h1 className="h1">Find your ponytail match</h1>
+            {handle && <Link href={size ? `/store/${size.handle}` : "/store"} className="small muted">← Back to {size?.name ?? "the shop"}</Link>}
+            <h1 className="h1">{size ? `Try ${size.name} on` : "Find your ponytail match"}</h1>
             <p className="lede muted">Two photos, about 30 seconds. We match your shade from {SHADES.length} shades and {SIZES.length} sizes, then style three ponytails on your own hair.</p>
           </div>
         </section>
         <section id="try" className="band band-tint" aria-label="AI try-on">
           <div className="wrap">
-            <TryOn embedded={false} parentOrigin={null} preselect={{}} whatsapp={whatsappNumber()} leadCapture={leadCaptureOn()} />
+            <TryOn embedded={false} parentOrigin={null} preselect={preselect} whatsapp={whatsappNumber()} leadCapture={leadCaptureOn()} />
           </div>
         </section>
         <section className="band" aria-labelledby="faq-h">
